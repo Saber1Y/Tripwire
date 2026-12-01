@@ -6,6 +6,16 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--dir", "web", "dev"],
       "port": 3000
+    },
+    {
+      "name": "web-hosted-indexer",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "web", "dev"],
+      "port": 3000,
+      "env": {
+        "INDEXER_ORIGIN": "http://162.62.231.147:8790",
+        "NEXT_PUBLIC_INDEXER_URL": "/indexer"
+      }
     }
   ]
 }
