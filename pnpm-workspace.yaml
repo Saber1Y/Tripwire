@@ -1,3 +1,8 @@
 packages:
   - indexer
   - web
+
+# Dependency install scripts are opt-in. @reown/appkit (via WalletConnect) only runs a version check after install;
+# the package ships prebuilt, so it is denied and installs behave the same locally and on CI.
+allowBuilds:
+  "@reown/appkit": false
