@@ -49,22 +49,23 @@ To get more lREACT, send Sepolia ETH to the Reactive faucet `0x9b9BB25f1A81078C5
 | --- | --- | --- |
 | 2.1 | Click "Connect wallet" (top right) | A dialog listing your browser wallet by name and icon, plus "Phone wallet" |
 | 2.2 | Pick your browser wallet and approve | The dialog closes and the top right shows your shortened address with a green dot |
-| 2.3 | If your wallet is on another network | The button reads "Switch to Unichain Sepolia"; click it and approve |
-| 2.4 | Optional: open the dialog in another browser and pick "Phone wallet" | A WalletConnect QR code; scanning it with a phone wallet connects that wallet |
+| 2.3 | Look at "Your wallet" at the top of the right column | Your TKN0, TKN1 and Unichain Sepolia ETH balances; with no tokens yet it says to mint them from the sandbox |
+| 2.4 | If your wallet is on another network | The button reads "Switch to Unichain Sepolia"; click it and approve |
+| 2.5 | Optional: open the dialog in another browser and pick "Phone wallet" | A WalletConnect QR code; scanning it with a phone wallet connects that wallet |
 
 ## 3. Happy path: a stop-loss that fires
 
 | Step | Do | Expect |
 | --- | --- | --- |
-| 3.1 | In the sandbox (right column, under the order ticket), click "Mint test tokens" | Two wallet confirmations (TKN0, then TKN1); each shows "confirmed" with a transaction link |
+| 3.1 | In the sandbox (right column, under the order ticket), click "Mint test tokens" | Two wallet confirmations (TKN0, then TKN1); each shows "confirmed" with a transaction link, and "Your wallet" goes up by 100 of each |
 | 3.2 | In "Set a tripwire": Stop-loss, Sell TKN0, amount 1 | "Fire when price falls to" is shown, with presets −0.5% / −1% / −2% |
 | 3.3 | Click the −0.5% preset | The trigger fills in, "−0.50% away" appears under it, and a dashed "draft" wire appears on the chart |
 | 3.4 | Leave slippage at 1% and attempts at 3 | "You receive at least" shows a TKN1 amount a little under 0.99 |
-| 3.5 | Click "Approve TKN0 & arm" | Two confirmations: approve, then create; the order appears under "Your orders" as **Arming**, then **Armed** within a few seconds; an orange wire appears on the chart |
+| 3.5 | Click "Approve TKN0 & arm" | Two confirmations: approve, then create; the order appears under "Your orders" as **Arming**, then **Armed** within a few seconds; an orange wire appears on the chart; "Your wallet" shows 1 TKN0 less and "+1 in open orders" |
 | 3.6 | Click "Push price down" in the sandbox | One confirmation; within about 2 seconds of it landing the order shows **Firing**, then **Executed**; a green fill dot appears on the chart |
 | 3.7 | Expand the order in "Your orders" | Attempt 1 with three steps (crossed, Reactive fired, executed), each with a block and a transaction link, plus "2 blocks · 2 s" or similar and the amount received |
 | 3.8 | Open the Activity tab | Newest first: Executed, Retired: Executed, Fired attempt 1, Armed by Reactive, Order placed, all for your order id |
-| 3.9 | Check your wallet | About 0.99 TKN1 more than before, and 1 TKN0 less |
+| 3.9 | Check "Your wallet" | About 0.99 TKN1 more than before, 1 TKN0 less, and the "in open orders" line gone |
 
 ## 4. Take-profit
 
