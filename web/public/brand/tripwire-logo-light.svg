@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 352 96">
+  
+  <g transform="translate(28 33)">
+    <line x1="2" y1="15" x2="70" y2="15" stroke="#ec835a" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="36" cy="15" r="11" fill="#ffffff" stroke="#ec835a" stroke-width="7"/>
+  </g>
+  <text x="122" y="59" fill="#0a0b0d" font-family="Geist Mono, SFMono-Regular, Menlo, Consolas, monospace" font-size="30" font-weight="500" letter-spacing="7">TRIPWIRE</text>
+</svg>
