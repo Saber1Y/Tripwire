@@ -12,7 +12,7 @@ DEX traders who want a stop-loss or take-profit today have to run a bot, trust a
 Tripwire puts the trigger on-chain: Reactive Network watches every swap in a Uniswap V4 pool and calls the vault the moment one crosses an order's price.
 The vault re-checks the live price, enforces the user's minimum output, and swaps, with proceeds paid straight to the order owner.
 
-Live frontend: runs locally (not hosted yet) · Indexer: runs locally · Contracts on Unichain Sepolia and Reactive Lasna testnet.
+Live frontend: https://tripwire-kohl.vercel.app · Live indexer API: http://162.62.231.147:8790/api/health · Contracts on Unichain Sepolia and Reactive Lasna testnet.
 
 [See it in one command](#see-it-in-one-command) · [Architecture](#architecture) · [Safety](#safety-enforced-in-code) · [Honesty table](#whats-real-vs-pending---the-honesty-table) · [Tests](#tests) · [Demo](#the-one-flow-demo)
 
@@ -50,7 +50,8 @@ Tripwire is a testnet prototype using test tokens. It is not financial advice an
 
 ## See it in one command
 
-The contracts are already deployed, so running the indexer and the web app is enough to see live data.
+The fastest way to see it is the hosted site: https://tripwire-kohl.vercel.app (dashboard at /app).
+To run it yourself, the contracts are already deployed, so the indexer and the web app are enough to see live data.
 
 ```bash
 cd Tripwire && pnpm install && node indexer/src/main.ts  # indexer + API on :8787
@@ -293,7 +294,7 @@ The public Unichain RPC sometimes reports a head that the node serving the next 
 | Dashboard writes (mint, approve, arm, cancel, sandbox swaps) | Real calls, simulated against live contracts with `eth_call`; not yet signed through the UI with a browser wallet |
 | Wallet picker with browser wallets | Real - EIP-6963 discovery; verified in a browser without a wallet, not yet with one installed |
 | Phone wallets via WalletConnect | Real - QR pairing loads with the project id; not yet connected from a phone |
-| Hosted frontend and indexer | Not yet established |
+| Hosted frontend and indexer | Real - web on Vercel, indexer on a VPS as a systemd service, synced from the deployment blocks |
 | Sub-second split of the loop into legs | Not yet established; needs a low-latency RPC or Unichain flashblocks |
 | Security audit | Not yet established; a hackathon-level review only |
 | Mainnet | Not yet established |
@@ -381,7 +382,8 @@ cd Tripwire && pnpm --dir web dev
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_INDEXER_URL` | Indexer API base URL (default `http://localhost:8787`) |
+| `NEXT_PUBLIC_INDEXER_URL` | Indexer API base URL (default `http://localhost:8787`; `/indexer` when proxied) |
+| `INDEXER_ORIGIN` | Server-side only: where `/indexer/...` is forwarded when hosted |
 | `NEXT_PUBLIC_UNICHAIN_SEPOLIA_RPC` | RPC used by the wallet client (default public endpoint) |
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | Free project id from cloud.reown.com; enables phone wallets via QR (optional) |
 | `NEXT_PUBLIC_SITE_URL` | Public site URL shown to phone wallets when pairing (default `http://localhost:3000`) |
@@ -403,13 +405,23 @@ It refuses to run without `--sender`, because a multi-chain script otherwise pre
 
 ### Indexer
 
-Any host that runs Node 24 with a persistent disk works; set the variables above and expose the port.
-Not hosted yet.
+The live indexer runs on a small VPS as a systemd service: Node 24 from nodejs.org (checksum verified) in `/opt/node24`, the repository in `/opt/tripwire`, the database in `/var/lib/tripwire`, port 8790, and a 300 MB memory cap.
+A fresh start rebuilds the whole index from the deployment blocks in about five minutes.
+The repository's `Dockerfile` packages the same thing for container hosts; mount a volume at `/data` to keep the database across restarts.
 
 ### Web
 
-`pnpm --dir web build` produces a static build of both routes; set `NEXT_PUBLIC_INDEXER_URL` to the hosted indexer.
-Not hosted yet.
+The site is on Vercel with the project root set to `web/`, connected to the GitHub repository, so every push to `main` redeploys.
+In production the browser calls the indexer at `/indexer/...` on the site itself, and `next.config.ts` forwards those requests server-side to `INDEXER_ORIGIN`.
+That keeps browsers on a single HTTPS origin, so a plain-HTTP indexer on a VPS needs no TLS certificate or CORS setup.
+
+| Vercel variable | Value |
+| --- | --- |
+| `INDEXER_ORIGIN` | `http://162.62.231.147:8790` (server-side only) |
+| `NEXT_PUBLIC_INDEXER_URL` | `/indexer` |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | WalletConnect project id |
+| `NEXT_PUBLIC_SITE_URL` | `https://tripwire-kohl.vercel.app` |
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1`, so Vercel installs with the pnpm version pinned in `package.json` |
 
 ## Project layout
 
