@@ -358,6 +358,8 @@ cd Tripwire && pnpm --dir web dev
 
 ## The one-flow demo
 
+The full step-by-step test script, including expected results and the demo-video script, is in `docs/testing-guide.md`.
+
 1. Open http://localhost:3000/app and connect a wallet on Unichain Sepolia.
 2. Click *Mint test tokens* in the sandbox.
 3. Choose *Stop-loss*, sell TKN0, click the *-1%* preset and arm it; the wire appears on the chart.
