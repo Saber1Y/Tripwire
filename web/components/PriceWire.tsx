@@ -270,23 +270,41 @@ export function PriceWire({
               </g>
             )}
 
-            {snaps
-              .filter((s) => s.t >= tMin)
-              .map((s) => {
+            {(() => {
+              // Every fill gets a dot; labels are placed newest first and skipped where they would overlap one
+              // already drawn, so a busy pool stays readable.
+              const visible = snaps.filter((s) => s.t >= tMin).sort((a, b) => b.t - a.t);
+              const r = visible.length > 8 ? 4 : 6;
+              const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+              return visible.map((s) => {
                 const sx = x(s.t);
                 const sy = y(s.p);
                 // Keep the label inside the plot: anchor inward near the edges, flip above near the bottom.
                 const anchor = sx < left + 40 ? "start" : sx > left + plotW - 40 ? "end" : "middle";
                 const ly = sy > PAD.top + plotH - 24 ? sy - 12 : sy + 20;
+                const label = `#${s.id} filled`;
+                const w = label.length * 6.4;
+                const lx = sx + (anchor === "start" ? -4 : anchor === "end" ? 4 : 0);
+                const box = {
+                  x0: anchor === "start" ? lx : anchor === "end" ? lx - w : lx - w / 2,
+                  x1: anchor === "start" ? lx + w : anchor === "end" ? lx : lx + w / 2,
+                  y0: ly - 11,
+                  y1: ly + 3,
+                };
+                const clear = placed.every((b) => box.x1 < b.x0 - 4 || box.x0 > b.x1 + 4 || box.y1 < b.y0 || box.y0 > b.y1);
+                if (clear) placed.push(box);
                 return (
                   <g key={`s${s.id}`}>
-                    <circle className="snap" cx={sx} cy={sy} r={6} fill="var(--color-good)" stroke="var(--color-panel)" strokeWidth={2} />
-                    <text x={sx + (anchor === "start" ? -4 : anchor === "end" ? 4 : 0)} y={ly} textAnchor={anchor} className="fill-ink-2 font-mono text-[10.5px]">
-                      #{s.id} filled
-                    </text>
+                    <circle className="snap" cx={sx} cy={sy} r={r} fill="var(--color-good)" stroke="var(--color-panel)" strokeWidth={2} />
+                    {clear && (
+                      <text x={lx} y={ly} textAnchor={anchor} className="fill-ink-2 font-mono text-[10.5px]">
+                        {label}
+                      </text>
+                    )}
                   </g>
                 );
-              })}
+              });
+            })()}
 
             {last && (
               <circle cx={x(last.t)} cy={y(last.p)} r={4.5} fill="var(--color-price)" stroke="var(--color-panel)" strokeWidth={2} />
