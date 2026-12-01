@@ -29,6 +29,20 @@ interface Snap {
 
 const MIN_SPAN_MS = 10 * 60_000;
 const MAX_SPAN_MS = 3 * 60 * 60_000;
+/** The window follows the recent activity: the last this-many swaps, so a burst of trading fills the width. */
+const RECENT_SWAPS = 30;
+/** Only the newest fill gets a text label; older ones are dots, so labels never pile up. */
+const MAX_FILL_LABELS = 1;
+const TIME_STEPS_MIN = [1, 2, 5, 10, 15, 30, 60, 120, 180] as const;
+
+/** Clock-friendly ticks (every 1, 2, 5, 10, 15, 30... minutes) instead of arbitrary times. */
+function timeTicks(min: number, max: number, count: number): number[] {
+  const spanMin = (max - min) / 60_000;
+  const step = (TIME_STEPS_MIN.find((m) => spanMin / m <= count) ?? 180) * 60_000;
+  const ticks: number[] = [];
+  for (let t = Math.ceil(min / step) * step; t <= max; t += step) ticks.push(t);
+  return ticks;
+}
 const PAD = { top: 18, right: 108, bottom: 26, left: 64 };
 
 function niceTicks(min: number, max: number, count: number): number[] {
@@ -105,8 +119,9 @@ export function PriceWire({
   const lastSwapT = swaps.at(-1) === undefined ? null : swaps.at(-1)!.blockTs * 1000;
   const stale = lastSwapT !== null && now - lastSwapT > MAX_SPAN_MS;
   const anchor = stale ? lastSwapT! : now;
-  const earliest = swaps[0] === undefined ? anchor : swaps[0].blockTs * 1000;
-  const tMinRaw = Math.max(Math.min(earliest, anchor - MIN_SPAN_MS), anchor - MAX_SPAN_MS);
+  const recentStart =
+    swaps.length === 0 ? anchor : swaps[Math.max(0, swaps.length - RECENT_SWAPS)]!.blockTs * 1000;
+  const tMinRaw = Math.max(Math.min(recentStart, anchor - MIN_SPAN_MS), anchor - MAX_SPAN_MS);
   const tMax = stale ? anchor + (anchor - tMinRaw) * 0.08 : now;
   const tMin = tMinRaw;
 
@@ -167,7 +182,7 @@ export function PriceWire({
   const areaPath = first && last ? `${linePath}V${PAD.top + plotH}H${x(first.t)}Z` : "";
 
   const yTicks = niceTicks(yMin, yMax, compact ? 3 : 4);
-  const xTicks = niceTicks(tMin, tMax, compact ? 2 : 4).filter((t) => t >= tMin && t <= tMax);
+  const xTicks = timeTicks(tMin, tMax, compact ? 3 : 5);
 
   function onMove(e: PointerEvent<SVGRectElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -291,13 +306,25 @@ export function PriceWire({
                   y0: ly - 11,
                   y1: ly + 3,
                 };
-                const clear = placed.every((b) => box.x1 < b.x0 - 4 || box.x0 > b.x1 + 4 || box.y1 < b.y0 || box.y0 > b.y1);
+                const clear =
+                  placed.length < MAX_FILL_LABELS &&
+                  placed.every((b) => box.x1 < b.x0 - 4 || box.x0 > b.x1 + 4 || box.y1 < b.y0 || box.y0 > b.y1);
                 if (clear) placed.push(box);
                 return (
                   <g key={`s${s.id}`}>
                     <circle className="snap" cx={sx} cy={sy} r={r} fill="var(--color-good)" stroke="var(--color-panel)" strokeWidth={2} />
                     {clear && (
-                      <text x={lx} y={ly} textAnchor={anchor} className="fill-ink-2 font-mono text-[10.5px]">
+                      // A halo in the panel colour keeps the label legible where it crosses the price line.
+                      <text
+                        x={lx}
+                        y={ly}
+                        textAnchor={anchor}
+                        stroke="var(--color-panel)"
+                        strokeWidth={4}
+                        strokeLinejoin="round"
+                        paintOrder="stroke"
+                        className="fill-ink-2 font-mono text-[10.5px]"
+                      >
                         {label}
                       </text>
                     )}
