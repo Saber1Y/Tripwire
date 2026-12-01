@@ -1,11 +1,11 @@
 import Link from "next/link";
 
-/** The mark is the product: a wire with a trigger ring on it. */
-export function BrandMark({ size = 22 }: { size?: number }) {
+/** The mark is the product: a wire with a trigger ring on it. Same geometry as app/icon.svg and public/brand. */
+export function BrandMark({ size = 24 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 22 22" aria-hidden>
-      <line x1="1" y1="11" x2="21" y2="11" stroke="var(--color-wire)" strokeWidth="1.5" strokeLinecap="round" />
-      <circle cx="11" cy="11" r="3.25" fill="var(--color-bg)" stroke="var(--color-wire)" strokeWidth="1.5" />
+    <svg width={size} height={Math.round((size * 30) / 64)} viewBox="0 0 64 30" aria-hidden>
+      <line x1="4" y1="15" x2="60" y2="15" stroke="var(--color-wire)" strokeWidth="7" strokeLinecap="round" />
+      <circle cx="32" cy="15" r="11" fill="var(--color-bg)" stroke="var(--color-wire)" strokeWidth="7" />
     </svg>
   );
 }
