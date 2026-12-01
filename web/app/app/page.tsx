@@ -10,6 +10,7 @@ import { Sandbox } from "@/components/Sandbox";
 import { StatusBar } from "@/components/StatusBar";
 import { SystemPanel } from "@/components/SystemPanel";
 import { TopBar } from "@/components/TopBar";
+import { WalletBalances } from "@/components/WalletBalances";
 import { cx } from "@/components/ui";
 import { INDEXER_URL, useOrders, usePool, useSwaps } from "@/lib/indexer";
 
@@ -56,6 +57,7 @@ export default function Dashboard() {
           aria-label="Order ticket"
           className="min-w-0 border-b border-line bg-panel lg:sticky lg:top-12 lg:row-span-2 lg:h-[calc(100dvh-5rem)] lg:overflow-y-auto lg:border-b-0 lg:border-l"
         >
+          <WalletBalances orders={orders.data ?? []} pool={pool.data} />
           <OrderForm pool={pool.data} onDraftChange={setDraft} />
           <Sandbox />
         </aside>
