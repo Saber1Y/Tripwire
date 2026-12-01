@@ -1,3 +1,5 @@
+<img src="web/public/brand/tripwire-logo-dark.png" alt="Tripwire" width="360">
+
 # Tripwire
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
