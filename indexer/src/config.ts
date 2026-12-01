@@ -84,7 +84,8 @@ export function loadConfig(): Config {
     callbackProxy: getAddress("0x775c9B990ADe401060B78D0e98684eEf8d2466C1"),
     systemContract: getAddress("0x8888888888888888888888888888888888888888"),
     pollMs: Number(env("INDEXER_POLL_MS", "250")),
-    port: Number(env("INDEXER_PORT", "8787")),
+    // Hosting platforms hand the listening port in PORT; INDEXER_PORT wins when set explicitly.
+    port: Number(env("INDEXER_PORT", env("PORT", "8787"))),
     dbPath: env("INDEXER_DB", `${repoRoot}indexer/data/tripwire.sqlite`),
   };
 }
