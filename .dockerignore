@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+web
+docs
+scripts
+contracts/lib
+contracts/out
+contracts/cache
+contracts/broadcast
+contracts/src
+contracts/test
+contracts/script
+indexer/data
+.git
+.env
+.env.*
