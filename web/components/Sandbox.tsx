@@ -53,9 +53,10 @@ export function Sandbox() {
       write.mutateAsync({ address: deployment.token0, abi: erc20Abi, functionName: "mint", args: [owner, MINT] }),
     );
     if (!ok0) return;
-    await tx.run(`Mint 100 ${tokenLabel[1]}`, () =>
+    const ok1 = await tx.run(`Mint 100 ${tokenLabel[1]}`, () =>
       write.mutateAsync({ address: deployment.token1, abi: erc20Abi, functionName: "mint", args: [owner, MINT] }),
     );
+    if (ok1) void queryClient.invalidateQueries();
   }
 
   async function move(zeroForOne: boolean) {
@@ -95,8 +96,12 @@ export function Sandbox() {
         <div>
           <Eyebrow className="text-pending">Testnet sandbox</Eyebrow>
           <p className="mt-1.5 text-sm text-ink-2">
-            The demo pool has no other traders, so move it yourself. Mint free test tokens, then push the price through
-            your trigger and watch the wire fire. Each push sells 5 tokens into the pool.
+            Tripwire watches a real Uniswap V4 pool on Unichain Sepolia, but testnets have no market, so here you are
+            the market. Mint free test tokens, then push the price through your trigger and watch the wire fire.
+          </p>
+          <p className="mt-1.5 text-xs text-ink-3">
+            Each push is a real swap of 5 {tokenLabel[0]} or {tokenLabel[1]} from your wallet into the pool, about 1% of
+            price.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
