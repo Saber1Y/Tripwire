@@ -6,6 +6,7 @@ import { ActivityFeed } from "@/components/ActivityFeed";
 import { OrderForm, type DraftWire } from "@/components/OrderForm";
 import { OrdersPanel } from "@/components/OrdersPanel";
 import { PriceWire } from "@/components/PriceWire";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Sandbox } from "@/components/Sandbox";
 import { StatusBar } from "@/components/StatusBar";
 import { SystemPanel } from "@/components/SystemPanel";
@@ -91,9 +92,12 @@ export default function Dashboard() {
                 />
               </button>
             ))}
+            <div className="ml-auto flex items-center">
+              <RefreshButton updatedAt={orders.dataUpdatedAt} />
+            </div>
           </div>
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-            {tab === "orders" && <OrdersPanel orders={orders.data ?? []} loading={orders.isPending} error={orders.isError} />}
+            {tab === "orders" && <OrdersPanel orders={orders.data ?? []} loading={orders.isPending} error={orders.isError} pool={pool.data} />}
             {tab === "activity" && <ActivityFeed />}
             {tab === "system" && <SystemPanel />}
           </div>
