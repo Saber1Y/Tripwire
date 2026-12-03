@@ -28,15 +28,16 @@ function WalletButton() {
   const disconnect = useDisconnect();
   const switchChain = useSwitchChain();
 
+  // Never disabled: a background reconnect can stall on a slow wallet relay, and that must not lock anyone out. The
+  // picker shows progress for a connection the user starts.
   if (connection.status !== "connected") {
     return (
       <button
         type="button"
-        disabled={connection.status === "reconnecting" || connection.status === "connecting"}
         onClick={openPicker}
-        className="h-9 rounded-lg bg-ink px-4 text-sm font-medium text-bg transition-[filter,transform] duration-150 hover:brightness-90 active:scale-[0.98] disabled:opacity-60"
+        className="h-9 rounded-lg bg-ink px-4 text-sm font-medium text-bg transition-[filter,transform] duration-150 hover:brightness-90 active:scale-[0.98]"
       >
-        {connection.status === "connecting" ? "Connecting…" : connection.status === "reconnecting" ? "Reconnecting…" : "Connect wallet"}
+        {connection.status === "reconnecting" ? "Reconnecting…" : "Connect wallet"}
       </button>
     );
   }
