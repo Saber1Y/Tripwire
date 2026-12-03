@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { gzipSync } from "node:zlib";
 import { isAddress, type PublicClient } from "viem";
 import { readAbi } from "./abi.ts";
 import type { Config } from "./config.ts";
@@ -23,14 +24,42 @@ class HttpError extends Error {
   }
 }
 
-function send(res: ServerResponse, status: number, body: unknown): void {
+/** Bodies smaller than this aren't worth compressing; the gzip header would eat most of the saving. */
+const GZIP_MIN_BYTES = 1_024;
+
+/** True when an Accept-Encoding header allows gzip (or "*"), honouring an explicit q=0 refusal. */
+export function acceptsGzip(header: string | undefined): boolean {
+  for (const part of (header ?? "").split(",")) {
+    const [coding = "", ...params] = part.split(";").map((p) => p.trim().toLowerCase());
+    if (coding !== "gzip" && coding !== "*") continue;
+    const q = params.find((p) => p.startsWith("q="));
+    if (q === undefined || Number(q.slice(2)) > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Gzips a JSON body when the client accepts it and it is large enough to matter. The orders list is about 100 KB of
+ * repetitive JSON polled every 1.5 s; over a long network path the uncompressed transfer took seconds.
+ */
+export function encodeBody(json: string, acceptEncoding: string | undefined): { body: Buffer; gzip: boolean } {
+  const raw = Buffer.from(json, "utf8");
+  if (!acceptsGzip(acceptEncoding) || raw.length < GZIP_MIN_BYTES) return { body: raw, gzip: false };
+  return { body: gzipSync(raw), gzip: true };
+}
+
+function send(req: IncomingMessage, res: ServerResponse, status: number, body: unknown): void {
   const json = JSON.stringify(body, (_k, v: unknown) => (typeof v === "bigint" ? v.toString() : v));
+  const encoded = encodeBody(json, req.headers["accept-encoding"]);
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
+    "content-length": encoded.body.length,
     "cache-control": "no-store",
     "access-control-allow-origin": "*",
+    vary: "accept-encoding",
+    ...(encoded.gzip ? { "content-encoding": "gzip" } : {}),
   });
-  res.end(json);
+  res.end(encoded.body);
 }
 
 function orderView(deps: ApiDeps, id: number): OrderView | null {
@@ -142,11 +171,11 @@ function deployment(config: Config) {
 export function startApi(deps: ApiDeps): Server {
   const server = createServer((req, res) => {
     route(deps, req).then(
-      (body) => send(res, 200, body),
+      (body) => send(req, res, 200, body),
       (err: unknown) => {
-        if (err instanceof HttpError) return send(res, err.status, { error: err.message });
+        if (err instanceof HttpError) return send(req, res, err.status, { error: err.message });
         console.error("[api]", err);
-        send(res, 500, { error: "internal error" });
+        send(req, res, 500, { error: "internal error" });
       },
     );
   });
