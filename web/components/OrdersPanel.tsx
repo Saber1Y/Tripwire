@@ -6,7 +6,7 @@ import { formatUnits } from "viem";
 import { useConnection, useWriteContract } from "wagmi";
 import { appChain, explorer } from "@/lib/chains";
 import { deployment, tokenLabel, vaultAbi } from "@/lib/contracts";
-import type { Attempt, Leg, OrderView } from "@/lib/indexer";
+import type { Attempt, Leg, OrderView, PoolState } from "@/lib/indexer";
 import { displayStatus } from "@/lib/orderStatus";
 import { formatPrice, sqrtX96ToPrice } from "@/lib/price";
 import { fullDateTime, shortDateTime, timeOfDay } from "@/lib/time";
@@ -98,6 +98,18 @@ function AttemptRow({ a, amountIn, outLabel }: { a: Attempt; amountIn: string; o
   );
 }
 
+/** How far the pool price still has to move to reach an open order's trigger, or null once it is there. */
+function distanceToTrigger(o: OrderView, pool: PoolState | undefined): string | null {
+  if (pool === undefined || o.status !== "open") return null;
+  const trigger = sqrtX96ToPrice(o.triggerSqrtPriceX96);
+  const gap = o.firesBelow ? (pool.price - trigger) / pool.price : (trigger - pool.price) / pool.price;
+  if (gap <= 0) return null;
+  const pct = gap * 100;
+  // Near-misses need more digits, or "0.00%" hides why the order has not fired.
+  const shown = pct >= 0.1 ? pct.toFixed(2) : pct >= 0.001 ? pct.toFixed(4) : pct.toPrecision(2);
+  return `${shown}% ${o.firesBelow ? "above" : "below"} trigger`;
+}
+
 function Detail({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 py-1.5 sm:grid-cols-[112px_minmax(0,1fr)]">
@@ -126,12 +138,14 @@ function OrderRow({
   o,
   mine,
   now,
+  pool,
   onCancel,
   cancelling,
 }: {
   o: OrderView;
   mine: boolean;
   now: number;
+  pool: PoolState | undefined;
   onCancel: () => void;
   cancelling: boolean;
 }) {
@@ -140,6 +154,7 @@ function OrderRow({
   const inLabel = tokenLabel[o.zeroForOne ? 0 : 1];
   const outLabel = tokenLabel[o.zeroForOne ? 1 : 0];
   const cancellable = mine && o.status === "open";
+  const distance = distanceToTrigger(o, pool);
 
   return (
     <li className="border-t border-line first:border-t-0">
@@ -157,6 +172,7 @@ function OrderRow({
           <span className="block font-mono text-[11px] text-ink-3">
             {o.firesBelow ? "≤" : "≥"} {formatPrice(sqrtX96ToPrice(o.triggerSqrtPriceX96))}
             {o.attempts.length > 0 && ` · ${o.attempts.length}/${o.maxAttempts} attempts`}
+            {distance !== null && ` · price ${distance}`}
           </span>
         </span>
         <span className="flex flex-col items-end gap-1">
@@ -180,6 +196,12 @@ function OrderRow({
               {o.firesBelow ? "falls to" : "rises to"}{" "}
               <span className="font-mono">{formatPrice(sqrtX96ToPrice(o.triggerSqrtPriceX96))}</span>
             </Detail>
+            {distance !== null && pool !== undefined && (
+              <Detail term="Price now">
+                <span className="font-mono">{formatPrice(pool.price)}</span>, {distance}. It fires once a swap takes
+                the price {o.firesBelow ? "to or below" : "to or above"} the trigger.
+              </Detail>
+            )}
             <Detail term="Min. receive">
               <span className="font-mono">
                 {amountFmt(o.minAmountOut)} {outLabel}
@@ -213,7 +235,17 @@ function OrderRow({
   );
 }
 
-export function OrdersPanel({ orders, loading, error }: { orders: readonly OrderView[]; loading: boolean; error: boolean }) {
+export function OrdersPanel({
+  orders,
+  loading,
+  error,
+  pool,
+}: {
+  orders: readonly OrderView[];
+  loading: boolean;
+  error: boolean;
+  pool: PoolState | undefined;
+}) {
   const connection = useConnection();
   const owner = connection.status === "connected" ? connection.address.toLowerCase() : undefined;
   const onChain = connection.status === "connected" && connection.chainId === appChain.id;
@@ -280,6 +312,7 @@ export function OrdersPanel({ orders, loading, error }: { orders: readonly Order
               o={o}
               mine={o.owner === owner && onChain}
               now={now}
+              pool={pool}
               onCancel={() => void cancel(o.id)}
               cancelling={cancelling === o.id}
             />
