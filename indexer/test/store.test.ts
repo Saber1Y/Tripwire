@@ -63,6 +63,25 @@ describe("Store", () => {
     store.close();
   });
 
+  it("orders activity causally despite Lasna's lagging clock", () => {
+    const store = new Store(":memory:");
+    // Real pattern from order #58: placed on Unichain at 13:05:00, armed on Lasna stamped 13:04:59.
+    store.commitBatch("unichain", 10n, [
+      created({ tx: "0x01", blockTs: 300 }),
+      ev({ chain: "unichain", name: "OrderExecuted", tx: "0x03", blockTs: 312 }),
+    ]);
+    store.commitBatch("lasna", 10n, [
+      ev({ chain: "lasna", name: "OrderArmed", tx: "0x02", blockTs: 299 }),
+      ev({ chain: "lasna", name: "OrderTriggered", tx: "0x04", blockTs: 310 }),
+      ev({ chain: "lasna", name: "OrderRetired", tx: "0x05", blockTs: 311 }),
+    ]);
+    assert.deepEqual(
+      store.recentActivity(10).map((e) => e.name),
+      ["OrderRetired", "OrderExecuted", "OrderTriggered", "OrderArmed", "OrderCreated"],
+    );
+    store.close();
+  });
+
   it("rolls back a batch that fails part-way", () => {
     const store = new Store(":memory:");
     const bad = { ...created({ tx: "0x02" }), args: undefined as unknown as Record<string, string> };

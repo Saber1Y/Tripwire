@@ -51,6 +51,9 @@ function fromRow(row: EventRow): StoredEvent {
 }
 
 /** Event store with per-chain cursors. Writes for one getLogs batch go in one transaction with the cursor. */
+/** How far Lasna's block clock runs behind Unichain's, in whole seconds, measured across the live orders. */
+export const LASNA_CLOCK_LAG_S = 1;
+
 export class Store {
   readonly #db: DatabaseSync;
 
@@ -139,10 +142,27 @@ export class Store {
   }
 
   /** Most recent Tripwire events from both chains, newest first, for the activity feed. Swaps are excluded. */
+  /**
+   * Activity on both chains, newest first, in causal order. Lasna stamps a reaction 0-1 s before the Unichain event
+   * that caused it (its clock runs behind; see docs/latency-methodology.md), so sorting on raw timestamps would list
+   * "armed" before "order placed". Lasna times are shifted forward by that lag, and events left in the same second are
+   * ordered by their step in an order's lifecycle.
+   */
   recentActivity(limit: number): StoredEvent[] {
     const rows = this.#db
       .prepare(
-        "SELECT * FROM events WHERE name != 'Swap' ORDER BY block_ts DESC, chain, block DESC, log_index DESC LIMIT ?",
+        `SELECT * FROM events WHERE name != 'Swap'
+         ORDER BY block_ts + CASE chain WHEN 'lasna' THEN ${LASNA_CLOCK_LAG_S} ELSE 0 END DESC,
+                  CASE name
+                    WHEN 'OrderCreated' THEN 0
+                    WHEN 'OrderArmed' THEN 1
+                    WHEN 'OrderTriggered' THEN 2
+                    WHEN 'OrderRearmed' THEN 4
+                    WHEN 'OrderRetired' THEN 5
+                    ELSE 3
+                  END DESC,
+                  chain, block DESC, log_index DESC
+         LIMIT ?`,
       )
       .all(limit) as unknown as EventRow[];
     return rows.map(fromRow);
