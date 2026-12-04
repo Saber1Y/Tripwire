@@ -3,7 +3,7 @@
 # Tripwire
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
-![Tests](https://img.shields.io/badge/tests-96%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-104%20passing-brightgreen)
 ![Onchain](https://img.shields.io/badge/onchain-Unichain%20Sepolia%20+%20Reactive%20Lasna-blue)
 ![Loop](https://img.shields.io/badge/loop-swap%20%E2%86%92%20react%20%E2%86%92%20execute%20in%202%20blocks-blueviolet)
 ![Stack](https://img.shields.io/badge/stack-Solidity%20+%20Uniswap%20V4%20+%20Reactive%20+%20Next.js-orange)
@@ -312,8 +312,8 @@ The remaining gaps are a wallet-signed run through the dashboard, which needs a 
 | `contracts/test/FullLoop.t.sol` | 5 | Both contracts together on a fork: execution, bounce-back, cancel before and during flight, attempts exhausted |
 | `contracts/test/OrderHeap.t.sol` | 5 | Heap ordering, including two 256-run fuzz tests |
 | `contracts/test/spike/Spike.t.sol` | 11 | Phase 0 probe |
-| `indexer/test/*` | 23 | Loop joining, latency, store atomicity, activity, head races |
-| `web/lib/*.test.ts` | 11 | Price maths against the live order's trigger, order status mapping |
+| `indexer/test/*` | 27 | Loop joining, latency, store atomicity, causal activity order, response compression, head races |
+| `web/lib/*.test.ts` | 15 | Price maths against the live order's trigger, order status mapping, date and time labels |
 
 ```bash
 cd contracts && forge test  # needs network access for the Unichain Sepolia fork
@@ -323,7 +323,7 @@ cd contracts && forge test  # needs network access for the Unichain Sepolia fork
 cd Tripwire && pnpm -r test && pnpm -r typecheck && pnpm --dir web lint && pnpm --dir web build
 ```
 
-All 96 tests pass, `forge lint` and `eslint` are clean, and the production build prerenders `/` and `/app`.
+All 104 tests pass, `forge lint` and `eslint` are clean, and the production build prerenders `/` and `/app`.
 `web/scripts/simulate-writes.ts` simulates every dashboard write against the live contracts without signing.
 
 ## Run it locally
